@@ -1,0 +1,24 @@
+{
+  "name": "logira-sdk-browser",
+  "version": "0.1.0",
+  "description": "Official browser SDK for Logira — structured log ingestion with beforeunload flush and sendBeacon fallback",
+  "type": "module",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types":   "./dist/index.d.ts",
+      "import":  "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc"
+  },
+  "keywords": ["logira", "logger", "logging", "browser", "frontend", "observability"],
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

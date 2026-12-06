@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logira — Browser SDK Playground</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:           #0d1117;
+      --bg-card:      #161b22;
+      --bg-elevated:  #21262d;
+      --bg-muted:     #1c2128;
+      --border:       #30363d;
+      --border-muted: #21262d;
+      --text:         #e6edf3;
+      --text-sec:     #8b949e;
+      --text-muted:   #6e7681;
+      --blue:         #4493f8;
+      --blue-dim:     rgba(68,147,248,.12);
+      --green:        #32d296;
+      --green-dim:    rgba(50,210,150,.12);
+      --red:          #f0506e;
+      --red-dim:      rgba(240,80,110,.12);
+      --yellow:       #e3b341;
+      --yellow-dim:   rgba(227,179,65,.12);
+      --purple:       #a78bfa;
+      --purple-dim:   rgba(167,139,250,.12);
+      --radius:       6px;
+      --font:         -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      --mono:         'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────────────── */
+    .app-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 20px;
+      height: 52px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .logo-mark {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-spikes {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 20px;
+    }
+
+    .logo-spikes span {
+      display: block;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--blue);
+    }
+
+    .logo-spikes span:nth-child(1) { height: 8px; }
+    .logo-spikes span:nth-child(2) { height: 14px; }
+    .logo-spikes span:nth-child(3) { height: 20px; }
+    .logo-spikes span:nth-child(4) { height: 11px; }
+
+    .logo-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.3px;
+    }
+
+    .header-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+
+    .header-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .header-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background .3s;
+    }
+
+    .status-dot.ready  { background: var(--green); box-shadow: 0 0 6px rgba(50,210,150,.5); }
+    .status-dot.error  { background: var(--red); }
+
+    .status-label { font-size: 12px; color: var(--text-sec); }
+
+    /* ── Layout ─────────────────────────────────────────── */
+    .app-body {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      flex: 1;
+      overflow: hidden;
+      height: calc(100vh - 52px);
+    }
+
+    /* ── Sidebar ─────────────────────────────────────────── */
+    .sidebar {
+      background: var(--bg-card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .sidebar-section {
+      padding: 16px;
+      border-bottom: 1px solid var(--border-muted);
+    }
+
+    .sidebar-section:last-child { border-bottom: none; }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .field { margin-bottom: 10px; }
+    .field:last-child { margin-bottom: 0; }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-sec);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      padding: 7px 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 12px;
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    .field input:focus, .field select:focus {
+      border-color: var(--blue);
+    }
+
+    .field input::placeholder { color: var(--text-muted); }
+
+    .field select option { background: var(--bg-elevated); }
+
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* status card */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-muted);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+    }
+
+    .stat-card-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+
+    .stat-card-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      font-family: var(--mono);
+      line-height: 1;
+    }
+
+    .stat-card-value.highlight { color: var(--blue); }
+    .stat-card-value.warn      { color: var(--yellow); }
+
+    /* sidebar buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .15s, border-color .15s, opacity .15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: #2d333b; border-color: #444c56; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: auto; }
+
+    .btn-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: #3a82e8; border-color: #3a82e8; }
+
+    .btn-danger {
+      background: var(--red-dim);
+      border-color: rgba(240,80,110,.3);
+      color: var(--red);
+    }
+
+    .btn-danger:hover { background: rgba(240,80,110,.2); }
+
+    .btn-success {
+      background: var(--green-dim);
+      border-color: rgba(50,210,150,.3);
+      color: var(--green);
+    }
+
+    .btn-success:hover { background: rgba(50,210,150,.2); }
+
+    .btn-block { width: 100%; margin-bottom: 8px; }
+    .btn-block:last-child { margin-bottom: 0; }
+
+    .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+    /* ── Main area ──────────────────────────────────────── */
+    .main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Composer ───────────────────────────────────────── */
+    .composer {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+      flex-shrink: 0;
+    }
+
+    .composer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .composer-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-sec);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    /* level tabs */
+    .level-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .level-tab {
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: transparent;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      color: var(--text-sec);
+      transition: all .15s;
+    }
+
+    .level-tab:hover { border-color: #444c56; color: var(--text); }
+
+    .level-tab[data-level="info"].active    { background: var(--blue-dim);   border-color: var(--blue);   color: var(--blue); }
+    .level-tab[data-level="warn"].active    { background: var(--yellow-dim); border-color: var(--yellow); color: var(--yellow); }
+    .level-tab[data-level="error"].active   { background: var(--red-dim);    border-color: var(--red);    color: var(--red); }
+    .level-tab[data-level="debug"].active   { background: var(--bg-elevated); border-color: #444c56; color: var(--text-sec); }
+    .level-tab[data-level="custom"].active  { background: var(--purple-dim); border-color: var(--purple); color: var(--purple); }
+
+    /* composer body */
+    .composer-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .composer-left { display: flex; flex-direction: column; gap: 10px; }
+    .composer-right { display: flex; flex-direction: column; gap: 10px; }
+
+    .input-group { display: flex; flex-direction: column; gap: 4px; }
+    .input-group label { font-size: 11px; color: var(--text-sec); font-weight: 500; }
+
+    .input-group input,
+    .input-group textarea {
+      padding: 8px 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 12px;
+      outline: none;
+      transition: border-color .15s;
+      resize: vertical;
+    }
+
+    .input-group input:focus,
+    .input-group textarea:focus { border-color: var(--blue); }
+
+    .input-group input::placeholder,
+    .input-group textarea::placeholder { color: var(--text-muted); }
+
+    .input-group textarea {
+      font-family: var(--mono);
+      font-size: 11px;
+      min-height: 72px;
+    }
+
+    .custom-level-row {
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .custom-level-row.visible { display: flex; }
+
+    .custom-level-row input {
+      flex: 1;
+      padding: 6px 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--purple);
+      border-radius: var(--radius);
+      color: var(--purple);
+      font-family: var(--mono);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .custom-level-row input::placeholder { color: rgba(167,139,250,.5); }
+
+    .custom-level-hint {
+      font-size: 10px;
+      color: var(--purple);
+      opacity: 0.7;
+      white-space: nowrap;
+    }
+
+    /* validation hint */
+    .json-hint {
+      font-size: 10px;
+      margin-top: 2px;
+    }
+    .json-hint.ok    { color: var(--green); }
+    .json-hint.error { color: var(--red); }
+
+    /* composer footer */
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .send-btn {
+      padding: 8px 20px;
+      background: var(--blue);
+      border: 1px solid var(--blue);
+      color: #fff;
+      border-radius: var(--radius);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .send-btn:hover { background: #3a82e8; }
+    .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .send-btn svg { width: 14px; height: 14px; }
+
+    /* ── Console ─────────────────────────────────────────── */
+    .console-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .console-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 20px;
+      background: var(--bg-muted);
+      border-bottom: 1px solid var(--border-muted);
+      flex-shrink: 0;
+    }
+
+    .console-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+    }
+
+    .console-count {
+      font-size: 11px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1px 8px;
+      color: var(--text-sec);
+      font-family: var(--mono);
+    }
+
+    .console-actions {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .console-filter {
+      display: flex;
+      gap: 4px;
+    }
+
+    .filter-chip {
+      padding: 2px 9px;
+      border-radius: 12px;
+      border: 1px solid var(--border-muted);
+      background: transparent;
+      font-family: var(--font);
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all .12s;
+    }
+
+    .filter-chip.active { border-color: var(--blue); color: var(--blue); background: var(--blue-dim); }
+    .filter-chip:hover:not(.active) { border-color: #444c56; color: var(--text-sec); }
+
+    .icon-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-muted);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all .12s;
+    }
+
+    .icon-btn:hover { background: var(--bg-elevated); color: var(--text); border-color: var(--border); }
+    .icon-btn svg { width: 14px; height: 14px; }
+
+    .console-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .console-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 10px;
+      color: var(--text-muted);
+    }
+
+    .console-empty svg { width: 40px; height: 40px; opacity: 0.3; }
+    .console-empty p { font-size: 13px; font-family: var(--font); }
+
+    .log-entry {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+      padding: 7px 20px;
+      border-bottom: 1px solid var(--border-muted);
+      transition: background .1s;
+      cursor: default;
+    }
+
+    .log-entry:hover { background: rgba(255,255,255,.025); }
+
+    .log-entry:last-child { border-bottom: none; }
+
+    .log-ts {
+      color: var(--text-muted);
+      font-size: 11px;
+      white-space: nowrap;
+      min-width: 90px;
+      padding-top: 1px;
+    }
+
+    .log-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      min-width: 52px;
+      text-align: center;
+      margin-right: 12px;
+    }
+
+    .log-badge.info  { background: var(--blue-dim);   color: var(--blue);   }
+    .log-badge.warn  { background: var(--yellow-dim); color: var(--yellow); }
+    .log-badge.error { background: var(--red-dim);    color: var(--red);    }
+    .log-badge.debug { background: var(--bg-elevated); color: var(--text-muted); }
+    .log-badge.system { background: var(--purple-dim); color: var(--purple); }
+    .log-badge.custom { background: var(--purple-dim); color: var(--purple); }
+
+    .log-message {
+      flex: 1;
+      color: var(--text);
+      word-break: break-word;
+      line-height: 1.5;
+    }
+
+    .log-meta-preview {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    .log-entry.filtered { display: none; }
+
+    /* queue pulse */
+    @keyframes pulse-queue {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.5; }
+    }
+
+    .queue-active { animation: pulse-queue 1.2s infinite; }
+
+    /* scrollbar */
+    .console-body::-webkit-scrollbar { width: 6px; }
+    .console-body::-webkit-scrollbar-track { background: transparent; }
+    .console-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-track { background: transparent; }
+    .sidebar::-webkit-scrollbar-thumb { background: var(--border-muted); border-radius: 2px; }
+
+    /* toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 10px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 13px;
+      color: var(--text);
+      box-shadow: 0 8px 32px rgba(0,0,0,.5);
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .2s, transform .2s;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.toast-ok   { border-left: 3px solid var(--green); }
+    .toast.toast-warn { border-left: 3px solid var(--yellow); }
+    .toast.toast-err  { border-left: 3px solid var(--red); }
+
+    /* custom levels tag input */
+    .tag-input-wrap {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tag-input-wrap input {
+      flex: 1;
+      padding: 6px 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--purple);
+      font-family: var(--mono);
+      font-size: 12px;
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    .tag-input-wrap input:focus { border-color: var(--purple); }
+    .tag-input-wrap input::placeholder { color: rgba(167,139,250,.4); }
+
+    .tag-add-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      border-radius: var(--radius);
+      border: 1px solid rgba(167,139,250,.35);
+      background: var(--purple-dim);
+      color: var(--purple);
+      font-size: 16px;
+      cursor: pointer;
+      line-height: 1;
+      transition: background .15s;
+    }
+
+    .tag-add-btn:hover { background: rgba(167,139,250,.2); }
+
+    .tags-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+      min-height: 0;
+    }
+
+    .tags-list:empty { display: none; }
+
+    .level-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px 2px 10px;
+      border-radius: 12px;
+      background: var(--purple-dim);
+      border: 1px solid rgba(167,139,250,.3);
+      color: var(--purple);
+      font-size: 11px;
+      font-family: var(--mono);
+      font-weight: 500;
+    }
+
+    .level-tag-remove {
+      background: none;
+      border: none;
+      color: var(--purple);
+      opacity: 0.6;
+      cursor: pointer;
+      padding: 0;
+      font-size: 13px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .level-tag-remove:hover { opacity: 1; }
+
+    /* custom services tag input */
+    .service-tag-input-wrap {
+      display: flex;
+      gap: 6px;
+    }
+
+    .service-tag-input-wrap input {
+      flex: 1;
+      padding: 6px 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--blue);
+      font-family: var(--mono);
+      font-size: 12px;
+      outline: none;
+      transition: border-color .15s;
+    }
+
+    .service-tag-input-wrap input:focus { border-color: var(--blue); }
+    .service-tag-input-wrap input::placeholder { color: rgba(68,147,248,.4); }
+
+    .service-tag-add-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      border-radius: var(--radius);
+      border: 1px solid rgba(68,147,248,.35);
+      background: var(--blue-dim);
+      color: var(--blue);
+      font-size: 16px;
+      cursor: pointer;
+      line-height: 1;
+      transition: background .15s;
+    }
+
+    .service-tag-add-btn:hover { background: rgba(68,147,248,.2); }
+
+    .service-tags-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+      min-height: 0;
+    }
+
+    .service-tags-list:empty { display: none; }
+
+    .service-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px 2px 10px;
+      border-radius: 12px;
+      background: var(--blue-dim);
+      border: 1px solid rgba(68,147,248,.3);
+      color: var(--blue);
+      font-size: 11px;
+      font-family: var(--mono);
+      font-weight: 500;
+    }
+
+    .service-tag-remove {
+      background: none;
+      border: none;
+      color: var(--blue);
+      opacity: 0.6;
+      cursor: pointer;
+      padding: 0;
+      font-size: 13px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .service-tag-remove:hover { opacity: 1; }
+
+    /* responsive */
+    @media (max-width: 900px) {
+      .app-body { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); max-height: 40vh; }
+      .composer-body { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────── -->
+<header class="app-header">
+  <div class="logo-mark">
+    <div class="logo-spikes">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <span class="logo-text">Logira</span>
+  </div>
+  <div class="header-sep"></div>
+  <span class="header-badge">Browser SDK Playground</span>
+  <div class="header-right">
+    <div class="status-dot" id="statusDot"></div>
+    <span class="status-label" id="statusLabel">Not initialised</span>
+  </div>
+</header>
+
+<!-- ── Body ───────────────────────────────────────────────── -->
+<div class="app-body">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+
+    <div class="sidebar-section">
+      <div class="section-label">Configuration</div>
+      <div class="field">
+        <label>API Key</label>
+        <input id="cfgApiKey" type="password" placeholder="lgr_live_…" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Endpoint</label>
+        <input id="cfgEndpoint" type="text" value="http://localhost:3000" />
+      </div>
+      <div class="field">
+        <label>Service</label>
+        <input id="cfgService" type="text" placeholder="browser-test" />
+      </div>
+      <div class="field">
+        <label>Environment</label>
+        <input id="cfgEnvironment" type="text" placeholder="development" />
+      </div>
+      <div class="field field-row">
+        <div>
+          <label>Batch size</label>
+          <input id="cfgBatchSize" type="number" value="20" min="1" max="100" />
+        </div>
+        <div>
+          <label>Flush (ms)</label>
+          <input id="cfgFlushInterval" type="number" value="5000" min="500" step="500" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Custom Levels <span style="color:var(--text-muted);font-weight:400">(included in random burst)</span></label>
+        <div class="tag-input-wrap">
+          <input id="cfgCustomLevelInput" type="text" placeholder="e.g. audit, payment" maxlength="32" />
+          <button class="tag-add-btn" id="btnAddLevel" title="Add level">+</button>
+        </div>
+        <div class="tags-list" id="customLevelsTags"></div>
+      </div>
+      <div class="field">
+        <label>Custom Services <span style="color:var(--text-muted);font-weight:400">(included in random burst)</span></label>
+        <div class="service-tag-input-wrap">
+          <input id="cfgCustomServiceInput" type="text" placeholder="e.g. my-service, worker" maxlength="64" />
+          <button class="service-tag-add-btn" id="btnAddService" title="Add service">+</button>
+        </div>
+        <div class="service-tags-list" id="customServicesTags"></div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-label">Logger Controls</div>
+      <button class="btn btn-primary btn-block" id="btnInit" onclick="initLogger()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        Initialise Logger
+      </button>
+      <button class="btn btn-block" id="btnFlush" onclick="doFlush()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4l3 3 3-3M4 7V3"/><path d="M23 20l-3-3-3 3m3-3v4"/><path d="M20 11A8 8 0 0 0 7.07 7M4 13a8 8 0 0 0 12.93 4"/></svg>
+        Flush Queue
+      </button>
+      <button class="btn btn-block" id="btnCapture" onclick="enableCapture()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        Capture Errors
+      </button>
+      <button class="btn btn-block" id="btnThrowError" onclick="throwError()" disabled title="Requires Capture Errors to be active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Throw Error
+      </button>
+      <button class="btn btn-block" id="btnRejectPromise" onclick="rejectPromise()" disabled title="Requires Capture Errors to be active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        Reject Promise
+      </button>
+      <button class="btn btn-danger btn-block" id="btnDestroy" onclick="doDestroy()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+        Destroy Logger
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-label">Random Burst</div>
+      <div class="field">
+        <label>Log count</label>
+        <input id="burstCount" type="number" value="20" min="1" max="10000" />
+      </div>
+      <div class="field">
+        <label>Delay between logs (ms)</label>
+        <input id="burstDelay" type="number" value="0" min="0" max="2000" step="10" />
+      </div>
+      <div class="field">
+        <label>Level</label>
+        <select id="burstLevel" onchange="onBurstLevelChange()">
+          <option value="random">Random (weighted)</option>
+          <option value="info">info</option>
+          <option value="warn">warn</option>
+          <option value="error">error</option>
+          <option value="debug">debug</option>
+          <option value="custom">Custom…</option>
+        </select>
+      </div>
+      <div class="field" id="burstCustomLevelField" style="display:none">
+        <label>Custom level name</label>
+        <input id="burstCustomLevel" type="text" placeholder="e.g. audit, payment" maxlength="32" style="border-color:var(--purple);color:var(--purple)" />
+      </div>
+      <div class="field">
+        <label>Service</label>
+        <select id="burstService">
+          <option value="random">Random (from pool)</option>
+          <option value="configured">Use configured</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Environment</label>
+        <select id="burstEnvironment">
+          <option value="random">Random (from pool)</option>
+          <option value="configured">Use configured</option>
+        </select>
+      </div>
+      <button class="btn btn-success btn-block" id="btnBurst" onclick="sendBurst()" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Send Burst
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-label">Live Stats</div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-card-label">Queue</div>
+          <div class="stat-card-value highlight" id="statQueue">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Sent</div>
+          <div class="stat-card-value" id="statSent">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Errors</div>
+          <div class="stat-card-value warn" id="statErrors">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">Flush in</div>
+          <div class="stat-card-value" id="statFlushIn">—</div>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- Composer -->
+    <div class="composer">
+      <div class="composer-header">
+        <span class="composer-title">Log Composer</span>
+        <div class="level-tabs" id="levelTabs">
+          <button class="level-tab active" data-level="info"   onclick="selectLevel('info')">info</button>
+          <button class="level-tab"        data-level="warn"   onclick="selectLevel('warn')">warn</button>
+          <button class="level-tab"        data-level="error"  onclick="selectLevel('error')">error</button>
+          <button class="level-tab"        data-level="debug"  onclick="selectLevel('debug')">debug</button>
+          <button class="level-tab"        data-level="custom" onclick="selectLevel('custom')">custom…</button>
+        </div>
+      </div>
+
+      <div class="custom-level-row" id="customLevelRow">
+        <input id="customLevelInput" type="text" placeholder="e.g. audit, payment, trace" maxlength="32" />
+        <span class="custom-level-hint">Any string is valid</span>
+      </div>
+
+      <div class="composer-body">
+        <div class="composer-left">
+          <div class="input-group">
+            <label>Message</label>
+            <input id="compMessage" type="text" placeholder="Enter a log message…" />
+          </div>
+          <div class="input-group">
+            <label>Trace ID <span style="color:var(--text-muted);font-weight:400">(optional)</span></label>
+            <input id="compTraceId" type="text" placeholder="e.g. req_abc123" />
+          </div>
+        </div>
+        <div class="composer-right">
+          <div class="input-group" style="flex:1">
+            <label>Metadata <span style="color:var(--text-muted);font-weight:400">(JSON, optional)</span></label>
+            <textarea id="compMeta" placeholder='{"key": "value", "userId": 42}'></textarea>
+            <div class="json-hint" id="jsonHint"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer-footer">
+        <button class="btn" onclick="randomFill()" id="btnRandomFill" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+          Random Fill
+        </button>
+        <button class="btn" onclick="doFlush()" id="footerFlush" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><path d="M1 4l3 3 3-3M4 7V3"/><path d="M23 20l-3-3-3 3m3-3v4"/><path d="M20 11A8 8 0 0 0 7.07 7M4 13a8 8 0 0 0 12.93 4"/></svg>
+          Flush
+        </button>
+        <button class="send-btn" id="sendBtn" onclick="sendLog()" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Send
+        </button>
+      </div>
+    </div>
+
+    <!-- Console -->
+    <div class="console-wrap">
+      <div class="console-header">
+        <span class="console-title">Console</span>
+        <span class="console-count" id="consoleCount">0 entries</span>
+        <div class="console-filter" id="consoleFilter">
+          <button class="filter-chip active" data-filter="all"   onclick="setFilter('all')">all</button>
+          <button class="filter-chip"        data-filter="info"  onclick="setFilter('info')">info</button>
+          <button class="filter-chip"        data-filter="warn"  onclick="setFilter('warn')">warn</button>
+          <button class="filter-chip"        data-filter="error" onclick="setFilter('error')">error</button>
+          <button class="filter-chip"        data-filter="debug" onclick="setFilter('debug')">debug</button>
+        </div>
+        <div class="console-actions">
+          <button class="icon-btn" title="Copy all" onclick="copyConsole()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <button class="icon-btn" title="Clear console" onclick="clearConsole()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M9 6V4h6v2"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="console-body" id="consoleBody">
+        <div class="console-empty" id="consoleEmpty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          <p>Initialise the logger and send your first log</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script type="module">
+  import { Logger } from '../dist/index.js';
+
+  // ── Random data pools ──────────────────────────────────────
+  const RAND_MESSAGES = {
+    info: [
+      'User authenticated successfully',
+      'GET /api/users 200 — 12ms',
+      'POST /api/orders 201 — 45ms',
+      'Cache hit for key user:profile:{{id}}',
+      'Background job completed — processed {{n}} records',
+      'WebSocket connection established from {{ip}}',
+      'Payment processed — ${{amount}}',
+      'Email dispatched to user{{id}}@example.com',
+      'Session created for user {{id}}',
+      'Config reloaded — 14 keys updated',
+      'GET /api/products?page={{n}} 200 — 8ms',
+      'Scheduled task "cleanup" finished in {{n}}ms',
+    ],
+    warn: [
+      'Rate limit approaching — {{n}}% of quota used',
+      'Slow query detected — {{n}}ms on users collection',
+      'Retry attempt {{n}}/3 for external API call',
+      'Memory usage at {{n}}% — consider scaling',
+      'JWT token expiring in 5 minutes for user {{id}}',
+      'Deprecated endpoint called: /api/v1/legacy',
+      'Cache miss — falling back to database for key {{id}}',
+      'High queue depth: {{n}} pending jobs',
+      'External service latency spike: {{n}}ms avg',
+    ],
+    error: [
+      'Unhandled exception in payment processor',
+      'Database connection timeout after 30s',
+      'Failed to deliver webhook — HTTP 503',
+      'Authentication failed — invalid credentials for user {{id}}',
+      'File upload rejected — exceeds 10MB limit',
+      'External API returned 503 — service unavailable',
+      'Null reference in OrderService.calculateTotal()',
+      'Redis connection lost — failover initiated',
+      'ECONNREFUSED connecting to db:5432',
+      'Transaction rolled back — constraint violation on orders',
+    ],
+    debug: [
+      'Middleware stack: auth → validate → handler',
+      'SQL: SELECT * FROM users WHERE id = $1 [{{n}}ms]',
+      'Response headers set: Content-Type: application/json',
+      'Resolved dependency: UserRepository → MongoUserRepository',
+      'Event emitted: order.created &#123; orderId: {{id}} &#125;',
+      'Token decoded: sub={{id}} exp=1730000000',
+      'Cache key: sha256(user:{{id}}:preferences)',
+      'HTTP body parsed: {{n}}B, headers: 8',
+      'Queue worker picked up job {{id}}',
+    ],
+  };
+
+  const RAND_SERVICES      = ['api-gateway','auth-service','payment-processor','notification-service','worker','frontend','scheduler','mailer'];
+  const RAND_ENVIRONMENTS  = ['production','production','staging','development'];
+  const RAND_PATHS         = ['/api/users','/api/orders','/api/payments','/api/products','/api/auth/login'];
+  const RAND_REGIONS       = ['us-east-1','eu-west-1','ap-southeast-1','us-west-2'];
+  const RAND_LEVELS        = ['info','info','info','info','warn','warn','error','debug','debug'];
+
+  function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function randId() { return randInt(1000, 99999); }
+  function randIp() { return `${randInt(1,254)}.${randInt(0,255)}.${randInt(0,255)}.${randInt(1,254)}`; }
+
+  function interpolate(tpl) {
+    return tpl
+      .replace(/\{\{id\}\}/g,     () => randId())
+      .replace(/\{\{n\}\}/g,      () => randInt(1, 9999))
+      .replace(/\{\{amount\}\}/g, () => (randInt(5, 999) + Math.random()).toFixed(2))
+      .replace(/\{\{ip\}\}/g,     () => randIp());
+  }
+
+  function randomMessage(level) {
+    const pool = RAND_MESSAGES[level] ?? RAND_MESSAGES.info;
+    return interpolate(pickRandom(pool));
+  }
+
+  function randomTraceId() {
+    return Math.random() < 0.6 ? 'req_' + Math.random().toString(36).slice(2, 10) : '';
+  }
+
+  function randomMeta(level) {
+    const meta = {
+      requestId: 'req_' + Math.random().toString(36).slice(2, 10),
+      userId:    randId(),
+      durationMs: randInt(1, 2500),
+    };
+    if (level === 'error') {
+      meta.statusCode = pickRandom([500, 502, 503, 504]);
+      meta.path = pickRandom(RAND_PATHS);
+      meta.attempt = randInt(1, 3);
+    }
+    if (level === 'warn') {
+      meta.threshold = randInt(70, 95);
+      meta.current   = randInt(70, 100);
+    }
+    if (level === 'debug') {
+      meta.traceDepth = randInt(1, 8);
+    }
+    if (Math.random() < 0.4) meta.region  = pickRandom(RAND_REGIONS);
+    if (Math.random() < 0.3) meta.serviceName = pickRandom(RAND_SERVICES);
+    return meta;
+  }
+
+  // ── State ──────────────────────────────────────────────────
+  let logger        = null;
+  let selectedLevel = 'info';
+  let activeFilter  = 'all';
+  let sentCount     = 0;
+  let errorCount    = 0;
+  let entryCount    = 0;
+  let flushTimer    = null;
+  let flushCountdown = 0;
+  let captureEnabled = false;
+  let statsInterval  = null;
+  let customLevels   = [];
+  let customServices = [];
+  const MAX_CUSTOM_TAGS = 50;
+
+  // ── Custom levels ──────────────────────────────────────────
+  function addCustomLevel() {
+    const input = document.getElementById('cfgCustomLevelInput');
+    const name  = input.value.trim().toLowerCase().replace(/\s+/g, '_');
+    if (!name || customLevels.includes(name)) { input.value = ''; return; }
+    if (customLevels.length >= MAX_CUSTOM_TAGS) { showToast(`Max ${MAX_CUSTOM_TAGS} custom levels reached`, 'warn'); return; }
+    customLevels.push(name);
+    renderCustomLevelTags();
+    input.value = '';
+    input.focus();
+  }
+
+  function removeCustomLevel(name) {
+    customLevels = customLevels.filter(l => l !== name);
+    renderCustomLevelTags();
+  }
+
+  function renderCustomLevelTags() {
+    const list = document.getElementById('customLevelsTags');
+    list.innerHTML = '';
+    customLevels.forEach(name => {
+      const span = document.createElement('span');
+      span.className = 'level-tag';
+      const text = document.createTextNode(name);
+      const btn  = document.createElement('button');
+      btn.className = 'level-tag-remove';
+      btn.title     = 'Remove';
+      btn.textContent = '×';
+      btn.addEventListener('click', () => removeCustomLevel(name));
+      span.appendChild(text);
+      span.appendChild(btn);
+      list.appendChild(span);
+    });
+  }
+
+  // ── Custom services ────────────────────────────────────────
+  function addCustomService() {
+    const input = document.getElementById('cfgCustomServiceInput');
+    const name  = input.value.trim().toLowerCase().replace(/\s+/g, '-');
+    if (!name || customServices.includes(name)) { input.value = ''; return; }
+    if (customServices.length >= MAX_CUSTOM_TAGS) { showToast(`Max ${MAX_CUSTOM_TAGS} custom services reached`, 'warn'); return; }
+    customServices.push(name);
+    renderCustomServiceTags();
+    input.value = '';
+    input.focus();
+  }
+
+  function removeCustomService(name) {
+    customServices = customServices.filter(s => s !== name);
+    renderCustomServiceTags();
+  }
+
+  function renderCustomServiceTags() {
+    const list = document.getElementById('customServicesTags');
+    list.innerHTML = '';
+    customServices.forEach(name => {
+      const span = document.createElement('span');
+      span.className = 'service-tag';
+      const text = document.createTextNode(name);
+      const btn  = document.createElement('button');
+      btn.className = 'service-tag-remove';
+      btn.title     = 'Remove';
+      btn.textContent = '×';
+      btn.addEventListener('click', () => removeCustomService(name));
+      span.appendChild(text);
+      span.appendChild(btn);
+      list.appendChild(span);
+    });
+  }
+
+  // ── Logger init ────────────────────────────────────────────
+  window.initLogger = function () {
+    const apiKey      = document.getElementById('cfgApiKey').value.trim();
+    const endpoint    = document.getElementById('cfgEndpoint').value.trim() || 'http://localhost:3000';
+    const service     = document.getElementById('cfgService').value.trim()  || undefined;
+    const environment = document.getElementById('cfgEnvironment').value.trim() || undefined;
+    const batchSize   = parseInt(document.getElementById('cfgBatchSize').value, 10)   || 20;
+    const flushInterval = parseInt(document.getElementById('cfgFlushInterval').value, 10) || 5000;
+
+    if (!apiKey) { showToast('API key is required', 'err'); return; }
+
+    if (logger) { logger.destroy(); clearInterval(statsInterval); }
+    sentCount  = 0;
+    errorCount = 0;
+
+    // Proxy SDK hooks to track delivered/dropped/beacon counts.
+    // _sendBatch is NOT overridden for counting — it fires async and counting
+    // dispatch attempts (not confirmed deliveries) inflates the stat on retries.
+    class InstrumentedLogger extends Logger {
+      _sendBatch(entries) {
+        super._sendBatch(entries);
+        appendConsole('system', `Batch dispatched — ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'}`);
+      }
+      // Called by SDK only on HTTP 2xx — counts true deliveries, not retries.
+      _onBatchDelivered(n) {
+        sentCount += n;
+        document.getElementById('statSent').textContent = sentCount;
+      }
+      // Called by SDK when a batch is dropped after MAX_RETRIES failures.
+      _onBatchDropped(n) {
+        errorCount += n;
+        document.getElementById('statErrors').textContent = errorCount;
+        appendConsole('system', `${n} entr${n === 1 ? 'y' : 'ies'} dropped after max retries`);
+      }
+      _beaconFlush() {
+        // Count totals before super drains queue and clears _inFlightControllers.
+        // Do NOT credit sentCount here — _onBatchDelivered handles confirmed deliveries
+        // from both _sendBatch and keepalive paths. Crediting here would double-count
+        // entries that the keepalive later drops (429, network failure) in both
+        // sentCount and errorCount.
+        let inFlight = 0;
+        for (const { entries } of this._inFlightControllers.values()) inFlight += entries.length;
+        const n = this.queueSize + inFlight;
+        super._beaconFlush();
+        if (n > 0) appendConsole('system', `Beacon flush — ${n} entr${n === 1 ? 'y' : 'ies'} (fire-and-forget)`);
+      }
+    }
+
+    logger = new InstrumentedLogger({ apiKey, endpoint, service, environment, batchSize, flushInterval });
+
+    // Countdown timer
+    flushCountdown = Math.round(flushInterval / 1000);
+    statsInterval = setInterval(() => {
+      flushCountdown--;
+      if (flushCountdown <= 0) flushCountdown = Math.round(flushInterval / 1000);
+      document.getElementById('statFlushIn').textContent = flushCountdown + 's';
+    }, 1000);
+
+    setReady(true);
+    appendConsole('system', `Logger ready — endpoint: ${endpoint}, batchSize: ${batchSize}, flush: ${flushInterval}ms`);
+    showToast('Logger initialised', 'ok');
+  };
+
+  window.doDestroy = function () {
+    if (!logger) return;
+    logger.destroy();
+    logger = null;
+    clearInterval(statsInterval);
+    setReady(false);
+    document.getElementById('statQueue').textContent = '—';
+    document.getElementById('statFlushIn').textContent = '—';
+    appendConsole('system', 'Logger destroyed — all listeners removed');
+    showToast('Logger destroyed', 'warn');
+  };
+
+  window.doFlush = function () {
+    if (!logger) return;
+    logger.flush();
+    appendConsole('system', 'Manual flush triggered');
+    flushCountdown = Math.round(parseInt(document.getElementById('cfgFlushInterval').value, 10) / 1000) || 5;
+  };
+
+  window.enableCapture = function () {
+    if (!logger || captureEnabled) return;
+    logger.captureErrors();
+    captureEnabled = true;
+    document.getElementById('btnCapture').textContent = '✓ Capture Active';
+    document.getElementById('btnCapture').disabled = true;
+    document.getElementById('btnThrowError').disabled = false;
+    document.getElementById('btnRejectPromise').disabled = false;
+    appendConsole('system', 'Global error capture enabled — window.onerror + unhandledrejection hooked');
+    showToast('Error capture enabled', 'ok');
+  };
+
+  // Must run in setTimeout so the browser emits them as global window events
+  // rather than catchable exceptions — only then does captureErrors() intercept them.
+  window.throwError = function () {
+    if (!captureEnabled) { showToast('Enable Capture Errors first', 'err'); return; }
+    setTimeout(() => { throw new Error('Test uncaught error from playground'); }, 0);
+  };
+
+  window.rejectPromise = function () {
+    if (!captureEnabled) { showToast('Enable Capture Errors first', 'err'); return; }
+    Promise.reject(new Error('Test unhandled rejection from playground'));
+  };
+
+  // ── Random fill & burst ────────────────────────────────────
+  window.randomFill = function () {
+    const level   = pickRandom(RAND_LEVELS);
+    const message = randomMessage(level);
+    const traceId = randomTraceId();
+    const meta    = Math.random() < 0.75 ? randomMeta(level) : null;
+
+    selectLevel(level);
+    document.getElementById('compMessage').value = message;
+    document.getElementById('compTraceId').value = traceId;
+    document.getElementById('compMeta').value    = meta ? JSON.stringify(meta, null, 2) : '';
+    document.getElementById('compMeta').dispatchEvent(new Event('input'));
+  };
+
+  window.onBurstLevelChange = function () {
+    const val = document.getElementById('burstLevel').value;
+    document.getElementById('burstCustomLevelField').style.display = val === 'custom' ? 'block' : 'none';
+  };
+
+  window.sendBurst = async function () {
+    if (!logger) { showToast('Initialise the logger first', 'err'); return; }
+    const rawCount = parseInt(document.getElementById('burstCount').value, 10);
+    const count = Math.min(10000, Math.max(1, Number.isNaN(rawCount) ? 20 : rawCount));
+    const delay = Math.max(0, parseInt(document.getElementById('burstDelay').value, 10) || 0);
+    const burstLevelSetting  = document.getElementById('burstLevel').value;
+    const customLevelName    = document.getElementById('burstCustomLevel').value.trim() || 'custom';
+    const burstServiceSetting = document.getElementById('burstService').value;
+    const burstEnvSetting     = document.getElementById('burstEnvironment').value;
+
+    // Capture configured context so we can restore it after the burst.
+    const origService = document.getElementById('cfgService').value.trim()     || undefined;
+    const origEnv     = document.getElementById('cfgEnvironment').value.trim() || undefined;
+
+    document.getElementById('btnBurst').disabled = true;
+
+    const randomLevelPool   = customLevels.length   > 0 ? [...RAND_LEVELS,   ...customLevels]   : RAND_LEVELS;
+    const randomServicePool = customServices.length > 0 ? [...RAND_SERVICES, ...customServices] : RAND_SERVICES;
+
+    try {
+      for (let i = 0; i < count; i++) {
+        // Logger may be destroyed between async iterations (delay > 0)
+        if (!logger) break;
+
+        let level;
+        if (burstLevelSetting === 'random') {
+          level = pickRandom(randomLevelPool);
+        } else if (burstLevelSetting === 'custom') {
+          level = customLevelName;
+        } else {
+          level = burstLevelSetting;
+        }
+
+        // Update context via setContext() so each LogEntry carries the correct
+        // top-level service/environment fields, not just buried metadata keys.
+        logger.setContext({
+          service:     burstServiceSetting === 'random' ? pickRandom(randomServicePool) : origService,
+          environment: burstEnvSetting     === 'random' ? pickRandom(RAND_ENVIRONMENTS) : origEnv,
+        });
+
+        const message = randomMessage(level);
+        const traceId = randomTraceId() || undefined;
+        const meta    = Math.random() < 0.75 ? randomMeta(level) : undefined;
+
+        logger.log(level, message, meta, traceId);
+        appendConsole(level, message, meta);
+        updateQueueStat();
+
+        if (delay > 0) await new Promise(r => setTimeout(r, delay));
+      }
+    } finally {
+      // Always restore configured context, even if an error or destroy happens mid-burst.
+      if (logger) logger.setContext({ service: origService, environment: origEnv });
+    }
+
+    // Flush any remaining entries that didn't reach batchSize during the loop.
+    if (logger) logger.flush();
+
+    if (logger) document.getElementById('btnBurst').disabled = false;
+    appendConsole('system', `Burst complete — ${count} logs dispatched`);
+    showToast(`${count} logs dispatched`, 'ok');
+  };
+
+  // ── Composer ───────────────────────────────────────────────
+  window.selectLevel = function (level) {
+    selectedLevel = level;
+    document.querySelectorAll('.level-tab').forEach(t => t.classList.toggle('active', t.dataset.level === level));
+    document.getElementById('customLevelRow').classList.toggle('visible', level === 'custom');
+  };
+
+  window.sendLog = function () {
+    if (!logger) { showToast('Initialise the logger first', 'err'); return; }
+
+    const level   = selectedLevel === 'custom'
+      ? (document.getElementById('customLevelInput').value.trim() || 'custom')
+      : selectedLevel;
+    const message = document.getElementById('compMessage').value.trim() || 'Test log entry';
+    const traceId = document.getElementById('compTraceId').value.trim()  || undefined;
+    const rawMeta = document.getElementById('compMeta').value.trim();
+
+    let metadata;
+    if (rawMeta) {
+      try {
+        metadata = JSON.parse(rawMeta);
+      } catch {
+        showToast('Invalid JSON in metadata', 'err');
+        return;
+      }
+    }
+
+    logger.log(level, message, metadata, traceId);
+    appendConsole(level, message, metadata);
+    updateQueueStat();
+    showToast(`Queued [${level}]`, 'ok');
+  };
+
+  // ── Console ────────────────────────────────────────────────
+  const MAX_CONSOLE_ENTRIES = 500;
+  let   _scrollPending      = false;
+
+  function appendConsole(level, message, meta) {
+    const empty = document.getElementById('consoleEmpty');
+    if (empty) empty.remove();
+
+    entryCount++;
+    document.getElementById('consoleCount').textContent =
+      entryCount + (entryCount === 1 ? ' entry' : ' entries');
+
+    const body = document.getElementById('consoleBody');
+
+    // Evict oldest entry when the DOM cap is reached so layout stays fast.
+    // Decrement entryCount so the header reflects visible entries, not cumulative total.
+    if (body.childElementCount >= MAX_CONSOLE_ENTRIES) {
+      body.removeChild(body.firstElementChild);
+      entryCount--;
+    }
+
+    const wrap = document.createElement('div');
+    const now  = new Date();
+    const ts   = now.toTimeString().slice(0, 8) + '.' + String(now.getMilliseconds()).padStart(3, '0');
+
+    const badgeClass = ['info','warn','error','debug','system'].includes(level) ? level : 'custom';
+
+    wrap.className = 'log-entry' + (activeFilter !== 'all' && activeFilter !== level ? ' filtered' : '');
+    wrap.dataset.level = level;
+    wrap.innerHTML = `
+      <span class="log-ts">${escHtml(ts)}</span>
+      <span class="log-badge ${badgeClass}">${escHtml(level)}</span>
+      <span class="log-message">
+        ${escHtml(message)}
+        ${meta ? `<div class="log-meta-preview">${escHtml(JSON.stringify(meta))}</div>` : ''}
+      </span>`;
+
+    body.appendChild(wrap);
+
+    // Batch auto-scroll — one rAF per animation frame instead of one forced
+    // reflow per entry. During a burst this collapses N reflows into 1.
+    if (!_scrollPending) {
+      _scrollPending = true;
+      requestAnimationFrame(() => {
+        body.scrollTop = body.scrollHeight;
+        _scrollPending = false;
+      });
+    }
+  }
+
+  window.setFilter = function (filter) {
+    activeFilter = filter;
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.toggle('active', c.dataset.filter === filter));
+    document.querySelectorAll('.log-entry').forEach(e => {
+      const lv = e.dataset.level;
+      e.classList.toggle('filtered', filter !== 'all' && lv !== filter && lv !== 'system');
+    });
+  };
+
+  window.clearConsole = function () {
+    const body = document.getElementById('consoleBody');
+    body.innerHTML = '';
+    entryCount = 0;
+    document.getElementById('consoleCount').textContent = '0 entries';
+    const empty = document.createElement('div');
+    empty.className = 'console-empty';
+    empty.id = 'consoleEmpty';
+    empty.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><p>Initialise the logger and send your first log</p>`;
+    body.appendChild(empty);
+  };
+
+  window.copyConsole = function () {
+    const entries = [...document.querySelectorAll('.log-entry:not(.filtered)')];
+    const text = entries.map(e => {
+      const ts  = e.querySelector('.log-ts').textContent;
+      const lvl = e.querySelector('.log-badge').textContent;
+      const msg = e.querySelector('.log-message').childNodes[0].textContent.trim();
+      return `[${ts}] [${lvl.toUpperCase()}] ${msg}`;
+    }).join('\n');
+    navigator.clipboard.writeText(text)
+      .then(() => showToast('Copied to clipboard', 'ok'))
+      .catch(() => showToast('Clipboard access denied', 'err'));
+  };
+
+  // ── Helpers ────────────────────────────────────────────────
+  function setReady(ready) {
+    document.getElementById('statusDot').className   = 'status-dot' + (ready ? ' ready' : '');
+    document.getElementById('statusLabel').textContent = ready ? 'Ready' : 'Not initialised';
+    const disable = !ready;
+    document.getElementById('btnFlush').disabled         = disable;
+    document.getElementById('btnCapture').disabled       = disable || captureEnabled;
+    document.getElementById('btnThrowError').disabled    = disable || !captureEnabled;
+    document.getElementById('btnRejectPromise').disabled = disable || !captureEnabled;
+    document.getElementById('btnDestroy').disabled       = disable;
+    document.getElementById('sendBtn').disabled          = disable;
+    document.getElementById('footerFlush').disabled      = disable;
+    document.getElementById('btnBurst').disabled         = disable;
+    document.getElementById('btnRandomFill').disabled    = disable;
+    if (ready) {
+      captureEnabled = false;
+      document.getElementById('btnCapture').textContent = '';
+      document.getElementById('btnCapture').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg> Capture Errors`;
+      document.getElementById('statQueue').textContent = '0';
+      document.getElementById('statSent').textContent  = String(sentCount);
+    }
+  }
+
+  function updateQueueStat() {
+    if (!logger) return;
+    const q = logger.queueSize;
+    const el = document.getElementById('statQueue');
+    el.textContent = String(q);
+    el.className   = 'stat-card-value highlight' + (q > 0 ? ' queue-active' : '');
+  }
+
+  // Poll queue depth
+  setInterval(() => { if (logger) updateQueueStat(); }, 500);
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function showToast(msg, type = 'ok') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className   = `toast toast-${type} show`;
+    clearTimeout(t._tid);
+    t._tid = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // JSON validation on metadata field
+  document.getElementById('compMeta').addEventListener('input', function () {
+    const hint = document.getElementById('jsonHint');
+    const val  = this.value.trim();
+    if (!val) { hint.textContent = ''; return; }
+    try {
+      JSON.parse(val);
+      hint.textContent = '✓ Valid JSON';
+      hint.className   = 'json-hint ok';
+    } catch {
+      hint.textContent = '✗ Invalid JSON';
+      hint.className   = 'json-hint error';
+    }
+  });
+
+  // Custom level / service — + button and Enter key
+  document.getElementById('btnAddLevel').addEventListener('click', addCustomLevel);
+  document.getElementById('btnAddService').addEventListener('click', addCustomService);
+  document.getElementById('cfgCustomLevelInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); addCustomLevel(); }
+  });
+  document.getElementById('cfgCustomServiceInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); addCustomService(); }
+  });
+
+  // Enter key sends
+  document.getElementById('compMessage').addEventListener('keydown', e => {
+    if (e.key === 'Enter') sendLog();
+  });
+</script>
+
+</body>
+</html>
