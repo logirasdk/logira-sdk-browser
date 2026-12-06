@@ -271,6 +271,30 @@
 
     .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
 
+    /* 2-column field grid for configuration */
+    .cfg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cfg-grid .field { margin-bottom: 0; }
+
+    /* 2-column button grid for logger controls */
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-grid .btn { margin-bottom: 0; width: 100%; }
+    .btn-grid .btn-span2 { grid-column: 1 / -1; }
+
+    /* 2-column field grid for random burst */
+    .burst-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .burst-grid .field { margin-bottom: 0; }
+    .burst-span2 { grid-column: 1 / -1; width: 100%; }
+
     /* ── Main area ──────────────────────────────────────── */
     .main {
       display: flex;
@@ -328,6 +352,27 @@
     .level-tab[data-level="error"].active   { background: var(--red-dim);    border-color: var(--red);    color: var(--red); }
     .level-tab[data-level="debug"].active   { background: var(--bg-elevated); border-color: #444c56; color: var(--text-sec); }
     .level-tab[data-level="custom"].active  { background: var(--purple-dim); border-color: var(--purple); color: var(--purple); }
+
+    /* composer collapse toggle (visible only on mobile) */
+    .composer-toggle {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-muted);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+
+    .composer-toggle:hover { color: var(--text); border-color: var(--border); }
+    .composer-toggle svg { width: 14px; height: 14px; transition: transform .2s; }
+    .composer:not(.collapsed) .composer-toggle svg { transform: rotate(180deg); }
+
 
     /* composer body */
     .composer-body {
@@ -531,6 +576,7 @@
       height: 100%;
       gap: 10px;
       color: var(--text-muted);
+      padding: 40px 20px;
     }
 
     .console-empty svg { width: 40px; height: 40px; opacity: 0.3; }
@@ -799,8 +845,58 @@
 
     /* responsive */
     @media (max-width: 900px) {
-      .app-body { grid-template-columns: 1fr; }
-      .sidebar { border-right: none; border-bottom: 1px solid var(--border); max-height: 40vh; }
+      .app-body {
+        grid-template-columns: 1fr;
+        height: auto;
+        overflow: visible;
+        padding-bottom: 72px; /* collapsed composer height */
+      }
+      .app-body:has(.composer:not(.collapsed)) {
+        padding-bottom: 50vh; /* expanded composer height */
+      }
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        max-height: none;
+        overflow-y: visible;
+      }
+      .main {
+        display: flex;
+        flex-direction: column;
+        overflow: visible;
+      }
+      .console-wrap {
+        display: flex;
+        flex-direction: column;
+        overflow: visible;
+        flex: unset;
+      }
+      .console-body {
+        max-height: 50vh;
+        overflow-y: auto;
+      }
+      .composer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 100;
+        border-top: 1px solid var(--border);
+        border-bottom: none;
+        max-height: 50vh;
+        overflow-y: auto;
+      }
+      .composer.collapsed {
+        max-height: none;
+        overflow: visible;
+      }
+      .composer.collapsed .composer-body,
+      .composer.collapsed .custom-level-row,
+      .composer.collapsed .composer-footer { display: none; }
+      .composer.collapsed .composer-header { margin-bottom: 0; }
+      .composer-header { cursor: pointer; }
+      .composer-toggle { display: flex; }
+
       .composer-body { grid-template-columns: 1fr; }
     }
   </style>
@@ -831,21 +927,23 @@
 
     <div class="sidebar-section">
       <div class="section-label">Configuration</div>
-      <div class="field">
-        <label>API Key</label>
-        <input id="cfgApiKey" type="password" placeholder="lgr_live_…" autocomplete="off" />
-      </div>
-      <div class="field">
-        <label>Endpoint</label>
-        <input id="cfgEndpoint" type="text" value="http://localhost:3000" />
-      </div>
-      <div class="field">
-        <label>Service</label>
-        <input id="cfgService" type="text" placeholder="browser-test" />
-      </div>
-      <div class="field">
-        <label>Environment</label>
-        <input id="cfgEnvironment" type="text" placeholder="development" />
+      <div class="cfg-grid">
+        <div class="field">
+          <label>API Key</label>
+          <input id="cfgApiKey" type="password" placeholder="lgr_live_…" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label>Endpoint</label>
+          <input id="cfgEndpoint" type="text" value="http://localhost:3000" />
+        </div>
+        <div class="field">
+          <label>Service</label>
+          <input id="cfgService" type="text" placeholder="browser-test" />
+        </div>
+        <div class="field">
+          <label>Environment</label>
+          <input id="cfgEnvironment" type="text" placeholder="development" />
+        </div>
       </div>
       <div class="field field-row">
         <div>
@@ -877,75 +975,79 @@
 
     <div class="sidebar-section">
       <div class="section-label">Logger Controls</div>
-      <button class="btn btn-primary btn-block" id="btnInit" onclick="initLogger()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
-        Initialise Logger
-      </button>
-      <button class="btn btn-block" id="btnFlush" onclick="doFlush()" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4l3 3 3-3M4 7V3"/><path d="M23 20l-3-3-3 3m3-3v4"/><path d="M20 11A8 8 0 0 0 7.07 7M4 13a8 8 0 0 0 12.93 4"/></svg>
-        Flush Queue
-      </button>
-      <button class="btn btn-block" id="btnCapture" onclick="enableCapture()" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        Capture Errors
-      </button>
-      <button class="btn btn-block" id="btnThrowError" onclick="throwError()" disabled title="Requires Capture Errors to be active">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        Throw Error
-      </button>
-      <button class="btn btn-block" id="btnRejectPromise" onclick="rejectPromise()" disabled title="Requires Capture Errors to be active">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
-        Reject Promise
-      </button>
-      <button class="btn btn-danger btn-block" id="btnDestroy" onclick="doDestroy()" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-        Destroy Logger
-      </button>
+      <div class="btn-grid">
+        <button class="btn btn-primary btn-span2" id="btnInit" onclick="initLogger()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+          Initialise Logger
+        </button>
+        <button class="btn" id="btnFlush" onclick="doFlush()" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4l3 3 3-3M4 7V3"/><path d="M23 20l-3-3-3 3m3-3v4"/><path d="M20 11A8 8 0 0 0 7.07 7M4 13a8 8 0 0 0 12.93 4"/></svg>
+          Flush Queue
+        </button>
+        <button class="btn" id="btnCapture" onclick="enableCapture()" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          Capture Errors
+        </button>
+        <button class="btn" id="btnThrowError" onclick="throwError()" disabled title="Requires Capture Errors to be active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Throw Error
+        </button>
+        <button class="btn" id="btnRejectPromise" onclick="rejectPromise()" disabled title="Requires Capture Errors to be active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          Reject Promise
+        </button>
+        <button class="btn btn-danger btn-span2" id="btnDestroy" onclick="doDestroy()" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+          Destroy Logger
+        </button>
+      </div>
     </div>
 
     <div class="sidebar-section">
       <div class="section-label">Random Burst</div>
-      <div class="field">
-        <label>Log count</label>
-        <input id="burstCount" type="number" value="20" min="1" max="10000" />
+      <div class="burst-grid">
+        <div class="field">
+          <label>Log count</label>
+          <input id="burstCount" type="number" value="20" min="1" max="10000" />
+        </div>
+        <div class="field">
+          <label>Delay (ms)</label>
+          <input id="burstDelay" type="number" value="0" min="0" max="2000" step="10" />
+        </div>
+        <div class="field">
+          <label>Level</label>
+          <select id="burstLevel" onchange="onBurstLevelChange()">
+            <option value="random">Random (weighted)</option>
+            <option value="info">info</option>
+            <option value="warn">warn</option>
+            <option value="error">error</option>
+            <option value="debug">debug</option>
+            <option value="custom">Custom…</option>
+          </select>
+        </div>
+        <div class="field" id="burstCustomLevelField" style="display:none">
+          <label>Custom level</label>
+          <input id="burstCustomLevel" type="text" placeholder="e.g. audit" maxlength="32" style="border-color:var(--purple);color:var(--purple)" />
+        </div>
+        <div class="field">
+          <label>Service</label>
+          <select id="burstService">
+            <option value="random">Random</option>
+            <option value="configured">Configured</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Environment</label>
+          <select id="burstEnvironment">
+            <option value="random">Random</option>
+            <option value="configured">Configured</option>
+          </select>
+        </div>
+        <button class="btn btn-success" id="btnBurst" onclick="sendBurst()" disabled style="align-self:end;margin-bottom:0;width:100%">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Send Burst
+        </button>
       </div>
-      <div class="field">
-        <label>Delay between logs (ms)</label>
-        <input id="burstDelay" type="number" value="0" min="0" max="2000" step="10" />
-      </div>
-      <div class="field">
-        <label>Level</label>
-        <select id="burstLevel" onchange="onBurstLevelChange()">
-          <option value="random">Random (weighted)</option>
-          <option value="info">info</option>
-          <option value="warn">warn</option>
-          <option value="error">error</option>
-          <option value="debug">debug</option>
-          <option value="custom">Custom…</option>
-        </select>
-      </div>
-      <div class="field" id="burstCustomLevelField" style="display:none">
-        <label>Custom level name</label>
-        <input id="burstCustomLevel" type="text" placeholder="e.g. audit, payment" maxlength="32" style="border-color:var(--purple);color:var(--purple)" />
-      </div>
-      <div class="field">
-        <label>Service</label>
-        <select id="burstService">
-          <option value="random">Random (from pool)</option>
-          <option value="configured">Use configured</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Environment</label>
-        <select id="burstEnvironment">
-          <option value="random">Random (from pool)</option>
-          <option value="configured">Use configured</option>
-        </select>
-      </div>
-      <button class="btn btn-success btn-block" id="btnBurst" onclick="sendBurst()" disabled>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        Send Burst
-      </button>
     </div>
 
     <div class="sidebar-section">
@@ -976,16 +1078,19 @@
   <main class="main">
 
     <!-- Composer -->
-    <div class="composer">
-      <div class="composer-header">
+    <div class="composer collapsed" id="composer">
+      <div class="composer-header" onclick="toggleComposer()">
         <span class="composer-title">Log Composer</span>
-        <div class="level-tabs" id="levelTabs">
+        <div class="level-tabs" id="levelTabs" onclick="event.stopPropagation()">
           <button class="level-tab active" data-level="info"   onclick="selectLevel('info')">info</button>
           <button class="level-tab"        data-level="warn"   onclick="selectLevel('warn')">warn</button>
           <button class="level-tab"        data-level="error"  onclick="selectLevel('error')">error</button>
           <button class="level-tab"        data-level="debug"  onclick="selectLevel('debug')">debug</button>
           <button class="level-tab"        data-level="custom" onclick="selectLevel('custom')">custom…</button>
         </div>
+        <button class="composer-toggle" id="composerToggle" onclick="event.stopPropagation(); toggleComposer()" title="Toggle composer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
       </div>
 
       <div class="custom-level-row" id="customLevelRow">
@@ -1635,6 +1740,11 @@
   document.getElementById('compMessage').addEventListener('keydown', e => {
     if (e.key === 'Enter') sendLog();
   });
+
+  window.toggleComposer = function () {
+    document.getElementById('composer').classList.toggle('collapsed');
+  };
+
 </script>
 
 </body>
