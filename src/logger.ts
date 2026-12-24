@@ -78,11 +78,11 @@ export class Logger {
 
     // Strip trailing slashes first, then fall back to the default if the result
     // is empty (covers endpoint: '' and endpoint: '///').
-    const rawBase = (config.endpoint ?? 'https://api.logira.com').replace(/\/+$/, '');
+    const rawBase = (config.endpoint ?? 'https://api.logirasdk.com').replace(/\/+$/, '');
     if (config.endpoint !== undefined && rawBase === '') {
-      console.warn('[Logira] endpoint is empty — falling back to https://api.logira.com.');
+      console.warn('[Logira] endpoint is empty — falling back to https://api.logirasdk.com.');
     }
-    const base = rawBase || 'https://api.logira.com';
+    const base = rawBase || 'https://api.logirasdk.com';
 
     // Warn when a custom HTTP endpoint is used outside localhost — the API key
     // would be transmitted in plain text in both the x-api-key header and the

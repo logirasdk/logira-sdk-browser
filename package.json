@@ -13,11 +13,21 @@
   },
   "sideEffects": false,
   "files": ["dist"],
+  "author": "logirasdk",
+  "homepage": "https://github.com/logirasdk/logira-sdk-browser",
   "scripts": {
-    "build": "tsc"
+    "build": "tsc",
+    "prepublishOnly": "npm run build"
   },
   "keywords": ["logira", "logger", "logging", "browser", "frontend", "observability"],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/logirasdk/logira-sdk-browser.git"
+  },
+  "bugs": {
+    "url": "https://github.com/logirasdk/logira-sdk-browser/issues"
+  },
   "devDependencies": {
     "typescript": "^5.0.0"
   }

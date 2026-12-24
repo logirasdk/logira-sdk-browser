@@ -109,11 +109,11 @@ The constructor trims `config.apiKey` first (`trimmedKey = (config.apiKey || '')
 | `apiKey` | trimmed; warns if empty or fails `/^lgr_(sandbox\|live)_[0-9a-f]{64}$/` | stored as `''` |
 | `batchSize` | must be a finite **integer** in [1, 100]; warns on float, out-of-range, or non-finite | clamped via `Math.trunc(Math.max(1, Math.min(v, 100)))` or `DEFAULT_BATCH_SIZE` |
 | `flushInterval` | must be finite and > 0; warns otherwise | `DEFAULT_FLUSH_INTERVAL` (5 000 ms) |
-| `endpoint` | trailing slashes stripped; warns if empty (falls back to default), if non-localhost HTTP (key transmitted unencrypted), or if it ends with `/v1` (would double the path) | `'https://api.logira.com'` |
+| `endpoint` | trailing slashes stripped; warns if empty (falls back to default), if non-localhost HTTP (key transmitted unencrypted), or if it ends with `/v1` (would double the path) | `'https://api.logirasdk.com'` |
 
 ### Key constraints
 
-- `endpoint` defaults to `https://api.logira.com`; batch URL is `{endpoint}/v1/logs/batch`. **Do not include `/v1` in `endpoint`** — the SDK appends it automatically, producing `/v1/v1/logs/batch` and silent 404s if you do.
+- `endpoint` defaults to `https://api.logirasdk.com`; batch URL is `{endpoint}/v1/logs/batch`. **Do not include `/v1` in `endpoint`** — the SDK appends it automatically, producing `/v1/v1/logs/batch` and silent 404s if you do.
 - `beaconUrl` embeds the API key as `?api_key=<encoded>` — it appears in browser network logs and server access logs. This is a known, accepted trade-off of the `sendBeacon` fallback path.
 - `sendBeacon` cannot set headers — API key must go in the query param on that path.
 - On network failure in `_sendBatch`, entries are prepended to the front of the queue (not appended) to preserve relative ordering with any entries enqueued while the batch was in-flight.
@@ -174,8 +174,8 @@ Overriding only `_sendBatch` misses entries flushed via the beacon path — alwa
 - **`batchSize` must be a finite integer in [1, `MAX_BATCH_ENTRIES`]** — non-integer values (e.g. `2.7`) warn and are truncated via `Math.trunc`, not rounded. `0`, negative, or `NaN` would cause an infinite loop in `flush()` because `splice(0, 0|NaN)` is a no-op. Never relax the `isFinite` + `isInteger` checks. The same `isFinite` guard applies to `flushInterval`.
 - **`flushInterval` must be > 0** — the constructor warns and falls back to the 5 s default for non-positive values. Browsers silently clamp `setInterval` delays ≤ 0 to ~1 ms, flooding the network.
 - **API key is trimmed before validation and storage** — `trimmedKey = (config.apiKey || '').trim()` is computed once and used for both. Do not validate the raw `config.apiKey` and store a differently-trimmed value — this causes false "invalid" warnings for space-padded valid keys.
-- **`endpoint` must not include `/v1`** — the SDK always appends `/v1/logs/batch`. Passing `endpoint: 'https://api.logira.com/v1'` produces `batchUrl = '.../v1/v1/logs/batch'` → silent 404 on every request. The constructor warns on `base.endsWith('/v1')` but does not strip it automatically.
-- **Empty `endpoint` falls back to the default** — `endpoint: ''` or `endpoint: '///'` resolves to an empty base after trailing-slash stripping and falls back to `'https://api.logira.com'` with a warning. The `??` operator alone does not cover empty string; the fallback uses `rawBase || 'https://api.logira.com'`.
+- **`endpoint` must not include `/v1`** — the SDK always appends `/v1/logs/batch`. Passing `endpoint: 'https://api.logirasdk.com/v1'` produces `batchUrl = '.../v1/v1/logs/batch'` → silent 404 on every request. The constructor warns on `base.endsWith('/v1')` but does not strip it automatically.
+- **Empty `endpoint` falls back to the default** — `endpoint: ''` or `endpoint: '///'` resolves to an empty base after trailing-slash stripping and falls back to `'https://api.logirasdk.com'` with a warning. The `??` operator alone does not cover empty string; the fallback uses `rawBase || 'https://api.logirasdk.com'`.
 - **HTTP endpoint warning excludes common loopback addresses** — `localhost`, `127.0.0.1`, `[::1]`, and `0.0.0.0` are excluded from the "unencrypted" warning. Any other HTTP endpoint triggers it.
 - **Queue is capped at `MAX_QUEUE_SIZE` (10 000)** — `_enqueue` drops the oldest entry and calls `_onBatchDropped(1)` when the cap is reached, then explicitly calls `flush()` and returns early. `_requeueOrDrop` and the `_beaconFlush` reclaim path both apply the same cap. Callers must not rely on unbounded accumulation.
 - **`pagehide` is required for mobile** — `beforeunload` is not fired on iOS Safari, Chrome for Android, or any bfcache navigation. The `pagehide` listener calls `_beaconFlush()` only when `!ev.persisted` (true page unload, not bfcache suspension). Both listeners must be registered and removed by `destroy()`.
